@@ -1,38 +1,65 @@
-import db from '../utils/database.js';
+import fetch from 'node-fetch';
 
-const games = {
-  tebakgambar: { soal: 'Hewan apa yang memiliki belalai?', jawaban: 'gajah' },
-  tebakkata: { soal: 'Hewan yang bisa terbang dan suka makan pisang?', jawaban: 'kelelawar' },
-  tebakbendera: { soal: 'Bendera merah putih dengan bintang?', jawaban: 'vietnam' },
-  tebaklirik: { soal: 'Lirik: "And I will always love..."?', jawaban: 'you' },
-  asahotak: { soal: 'Benda apa yang bisa naik tapi tidak bisa turun?', jawaban: 'umur' },
-  caklontong: { soal: 'Ayam apa yang bisa jalan sendiri?', jawaban: 'ayam jago' },
-  susunkata: { soal: 'Susun: K-A-T-A-A', jawaban: 'kata' },
-  siapakahaku: { soal: 'Aku punya banyak gigi tapi tidak bisa menggigit?', jawaban: 'sisir' },
-};
-
-export default async function gameHandler(sock, msg, command, args, sender, isGroup, pushName) {
+export default async function funHandler(sock, msg, command, args, sender, isGroup, pushName) {
   const reply = (text) => sock.sendMessage(sender, { text }, { quoted: msg });
-  const userId = sender;
 
   try {
-    if (games[command]) {
-      const game = games[command];
-      db.data.games[userId] = { command, answer: game.jawaban, timestamp: Date.now() };
-      db.save();
-      await reply(`🎮 ${game.soal}\n\nKetik jawaban dalam 30 detik.`);
-    } else if (command === 'leaderboard' || command === 'lb') {
-      await reply('Leaderboard belum tersedia.');
-    } else if (command === 'tictactoe' || command === 'ttt') {
-      await reply('TicTacToe: Fitur sedang dikembangkan.');
-    } else if (command === 'math') {
-      const a = Math.floor(Math.random() * 100);
-      const b = Math.floor(Math.random() * 100);
-      db.data.games[userId] = { command: 'math', answer: (a + b).toString(), timestamp: Date.now() };
-      db.save();
-      await reply(`🧮 ${a} + ${b} = ?`);
-    } else {
-      await reply(`Game .${command} belum diimplementasikan.`);
+    switch (command) {
+      case 'dadu': {
+        const dadu = Math.floor(Math.random() * 6) + 1;
+        await reply(`🎲 Hasil dadu: ${dadu}`);
+        break;
+      }
+      case 'koin': {
+        const koin = Math.random() < 0.5 ? 'Kepala' : 'Ekor';
+        await reply(`🪙 Hasil lempar koin: ${koin}`);
+        break;
+      }
+      case 'meme': {
+        const res = await fetch('https://meme-api.com/gimme');
+        const data = await res.json();
+        await sock.sendMessage(sender, { image: { url: data.url }, caption: `${data.title}\n👍 ${data.ups}` }, { quoted: msg });
+        break;
+      }
+      case 'reaction': {
+        const reactions = ['😂', '😍', '🔥', '🥶', '🤯', '👏', '💀', '🗿'];
+        const react = reactions[Math.floor(Math.random() * reactions.length)];
+        await reply(`Reaction: ${react}`);
+        break;
+      }
+      case 'roast': {
+        const roasts = [
+          'Kamu seperti WiFi di kamar mandi – sinyal lemah dan tidak berguna.',
+          'Otakmu seperti Google Chrome – 80% penuh dengan sampah.',
+          'Kamu adalah alasan kenapa shampoo ada petunjuk pemakaian.',
+        ];
+        const roast = roasts[Math.floor(Math.random() * roasts.length)];
+        await reply(roast);
+        break;
+      }
+      case 'ship': {
+        if (!args) return reply('Masukkan dua nama (contoh: .ship Bakekok Cukurukuk)');
+        const names = args.split(' ');
+        if (names.length < 2) return reply('Masukkan dua nama.');
+        const shipPercent = Math.floor(Math.random() * 101);
+        await reply(`💕 ${names[0]} + ${names[1]} = ${shipPercent}% cocok!`);
+        break;
+      }
+      case 'suit': {
+        if (!args) return reply('Pilih: batu, kertas, gunting');
+        const pilihan = args.toLowerCase();
+        const valid = ['batu', 'kertas', 'gunting'];
+        if (!valid.includes(pilihan)) return reply('Pilih batu/kertas/gunting.');
+        const botChoice = valid[Math.floor(Math.random() * 3)];
+        let result = '';
+        if (pilihan === botChoice) result = 'Seri!';
+        else if ((pilihan === 'batu' && botChoice === 'gunting') || (pilihan === 'kertas' && botChoice === 'batu') || (pilihan === 'gunting' && botChoice === 'kertas')) result = 'Kamu menang!';
+        else result = 'Bot menang!';
+        await reply(`Kamu: ${pilihan}\nBot: ${botChoice}\nHasil: ${result}`);
+        break;
+      }
+      default:
+        await reply(`Fitur fun .${command} belum diimplementasikan.`);
     }
   } catch (error) {
     await reply(`Error: ${error.message}`);
