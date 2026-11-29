@@ -13,6 +13,15 @@ export default async function toolsHandler(sock, msg, command, args, sender, isG
 
   try {
     switch (command) {
+      // ============ PING ============
+      case 'ping': {
+        const start = Date.now();
+        await reply('🏓 Menghitung ping...');
+        const latency = Date.now() - start;
+        await reply(`🏓 *Pong!*\n\n⚡ Kecepatan Respon: *${latency} ms*\n📡 Status: Online`);
+        break;
+      }
+
       // ============ STICKER ============
       case 'sticker':
       case 's': {
@@ -161,6 +170,24 @@ export default async function toolsHandler(sock, msg, command, args, sender, isG
           await reply('✅ Pesan dihapus.');
         } catch (err) {
           await reply(`❌ Gagal hapus: ${err.message}`);
+        }
+        break;
+      }
+
+      // ============ WHO (DOKUMEN GAMBAR) ============
+      case 'who': {
+        const thumbUrl = 'https://i.postimg.cc/zfQcP26v/4b86c02335a3300336fe4012d01b1977.jpg'; 
+
+        try {
+            await sock.sendMessage(sender, {
+                document: { url: thumbUrl },
+                mimetype: 'image/jpeg', 
+                fileName: 'Wait a Moment.jpg', 
+                caption: '🧸 *Wait a Moment*\nPermintaan sedang diproses.'
+            }, { quoted: msg });
+        } catch (err) {
+            console.error('Error:', err);
+            await reply('Gagal memuat dokumen gambar.');
         }
         break;
       }
